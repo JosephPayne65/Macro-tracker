@@ -648,24 +648,365 @@ function build16WeekDays(planId, weekNum) {
 
 WORKOUT_PLAN_DATA["16wk-conditioning"] = {
   id: "16wk-conditioning",
-  name: "16-Week Conditioning: Treadmill + Rower",
+  name: "16-Week Conditioning: Treadmill + Rower (old)",
   description: "4 morning sessions, 30 to 45 min · TRX · DB · KB (12, 25, 53 lb) · Treadmill · Rower",
   totalWeeks: 16, daysPerWeek: 4,
   phases: P16_PHASES, weekFocus: P16_FOCUS, baseDays: [],
 };
 WORKOUT_PLAN_DATA["16wk-conditioning-v2"] = {
   id: "16wk-conditioning-v2",
-  name: "16-Week Conditioning: Treadmill + Rower (Bosu + Bands)",
+  name: "16-Week Conditioning: Treadmill + Rower (Bosu + Bands) (old)",
   description: "4 morning sessions, 30 to 45 min · TRX · DB · KB · Bosu · Bands · Treadmill · Rower",
   totalWeeks: 16, daysPerWeek: 4,
   phases: P16_PHASES, weekFocus: P16_FOCUS, baseDays: [],
 };
+
+// ============================================================
+// 16-WEEK PARTNER PLAN: 4 weight-training days, built for two
+// Same movements for both people, only the loads differ.
+// Cardio is two back-to-back rounds, one on the treadmill and one on the rower.
+// Joseph's plan starts on the treadmill, Laura's starts on the rower, so both
+// machines are always in use and nobody waits. Swap when the round time is up.
+// ============================================================
+const PP_FOCUS = {
+  1:  "Benchmark Friday: 1 mile and 2000m row. Learn the new movements",
+  2:  "Find your rhythm. A few more reps",
+  3:  "Add a set. Longer machine rounds",
+  4:  "Deload: fewer sets, smooth and fresh",
+  5:  "New movement block. Single-leg work and hill repeats",
+  6:  "Add a set. Push the pace on the machines",
+  7:  "Hardest week of the Build block",
+  8:  "Deload: back off before the next phase",
+  9:  "New movement block. Speed and sprint rounds",
+  10: "More speed volume. Hold form when it gets hard",
+  11: "Longer hard efforts. Stay in control",
+  12: "Deload: easy week before the Peak phase",
+  13: "Peak phase. Heavier carries and race pace work",
+  14: "Race pace on the rower, tempo on the treadmill",
+  15: "Hardest week of the plan. Keep your form when tired",
+  16: "Retest Friday: 1 mile and 2000m row. Compare to week 1",
+};
+
+// day order: 0 Lower A (quads, glutes) · 1 Upper A (push + back) · 2 Lower B (hinge, hamstrings) · 3 Upper B (pull, shoulders, arms)
+// strength: [name, reps, unit, note]     timed: [name, null, null, note, seconds]
+const PP_MOVES = [
+  [ // Lower A
+    [ // Phase 1
+      ["Cossack Squat", 8, " ea", "Hold a {L} KB at your chest. Sit into one side, keep the straight leg's heel down"],
+      ["KB Zercher Squat", 10, "", "{H} KB in the crook of your elbows. Chest tall, sit between the hips"],
+      ["Banded Reverse Lunge", 8, " ea", "Mini band above the knees, {M} KB at your chest. Step back, knee an inch off the floor, press through the front heel"],
+      ["Banded Single-Leg Glute Bridge", 12, " ea", "Mini band above the knees. Drive through the heel, pause 1 sec at the top"],
+      ["Paused Calf Raise", 15, "", "Hold a {M} KB at your side. Pause 2 sec at the top, slow lower"],
+    ],
+    [ // Phase 2
+      ["Banded Goblet Squat", 12, "", "Mini band above the knees, {M} KB at your chest. Push the knees out into the band"],
+      ["Rear-Foot Elevated Split Squat", 8, " ea", "Back foot on a chair or bench, {M} KB at your chest. Drop straight down"],
+      ["Step-Up to Knee Drive", 10, " ea", "Sturdy chair, {M} KB at your chest. Drive the opposite knee up, no push off the back foot"],
+      ["Wall Sit with Band Press-Out", null, null, "Mini band above the knees, press out into the band, thighs parallel to the floor", 35],
+      ["Tibialis Wall Raise", 15, "", "Back on a wall, heels out front, pull the toes up toward your shins"],
+    ],
+    [ // Phase 3
+      ["Tempo Goblet Squat", 8, "", "{H} KB at your chest. 3 sec down, 1 sec pause at the bottom, stand tall"],
+      ["Curtsy Lunge", 8, " ea", "{M} KB at your chest. Step behind and across, front knee tracks over the toes"],
+      ["Banded Monster Walk", 12, " steps ea", "Mini band above the knees. Stay low in a quarter squat, no knee cave"],
+      ["Lateral Lunge", 8, " ea", "{M} KB at your chest. Sit back into one hip, the other leg stays straight"],
+      ["Single-Leg Calf Raise", 12, " ea", "Hold a wall for balance. Full range, 2 sec lower"],
+    ],
+    [ // Phase 4
+      ["KB Racked Squat", 8, " ea", "{M} KB in the rack position on one side. Switch sides each set, stay tall"],
+      ["Walking Lunge", 10, " total", "{M} KB at your chest. Long steps, back knee taps down softly"],
+      ["Sissy Squat (TRX Handle Assist)", 8, "", "Hold a TRX handle with your hands. Lean back, knees travel forward. Take turns on the TRX"],
+      ["Banded Wall Sit", null, null, "Mini band above the knees, {M} KB held at your chest, thighs parallel", 40],
+      ["Slow Bodyweight Step-Down", 10, " ea", "Stand on a chair, lower one heel to the floor slowly and tap, stand back up"],
+    ],
+  ],
+  [ // Upper A
+    [ // Phase 1
+      ["DB Floor Press", 10, "", "Elbows touch the floor each rep, pause 1 sec. Pick a DB you can control"],
+      ["Half-Kneeling Single-Arm Press", 8, " ea", "{M} KB or a DB. Squeeze the glute on the kneeling side, ribs down"],
+      ["TRX Row", 10, "", "Hands only in the handles. Walk the feet forward to make it harder. Take turns on the TRX"],
+      ["Banded Pull-Apart", 15, "", "Long band held in front of the chest, pull it apart and squeeze the shoulder blades"],
+      ["Banded Push-Up", 8, "", "Band across the upper back, ends under the hands. Knees down to scale"],
+    ],
+    [ // Phase 2
+      ["Archer Push-Up", 6, " ea", "Wide hands, shift to one side while the other arm stays straight. Knees down to scale"],
+      ["KB Gorilla Row", 8, " ea", "Two KBs on the floor, wide stance. Row one then the other, hips stay level"],
+      ["Seated Z-Press", 8, "", "Sit on the floor with legs out. Press the DBs overhead without leaning back"],
+      ["Banded Face Pull", 12, "", "Band anchored at chest height. Pull to the face, elbows high, squeeze the back of the shoulders"],
+      ["DB Floor Skull Crusher", 10, "", "Lying on the floor, lower the DBs toward your forehead, elbows point up"],
+    ],
+    [ // Phase 3
+      ["Spiderman Push-Up", 8, " ea", "Bring the knee toward the elbow on the way down, hips stay low"],
+      ["TRX Single-Arm Rotational Row", 8, " ea", "Rotate the chest open as you row, slow return. Take turns on the TRX"],
+      ["KB Bottoms-Up Press", 6, " ea", "{L} KB held upside down by the handle. Wrist stacked, press slowly"],
+      ["Floor DB Pullover", 12, "", "Lying on the floor, one DB held overhead with both hands. Arc to the chest"],
+      ["Banded Straight-Arm Pulldown", 12, "", "Band anchored high, arms straight, sweep down to the thighs"],
+    ],
+    [ // Phase 4
+      ["Pike Push-Up", 8, "", "Hips high, head travels between the hands, feet stay flat"],
+      ["KB Windmill", 6, " ea", "{L} KB overhead. Push the hip out, eyes on the bell"],
+      ["TRX Archer Row", 8, " ea", "Pull to one side while the other arm stays long. Take turns on the TRX"],
+      ["DB Push Press", 8, "", "Dip and drive with the legs, feet stay planted, press the DBs overhead"],
+      ["Banded Triceps Pushdown", 12, "", "Band anchored high, elbows pinned to the ribs, squeeze at the bottom"],
+    ],
+  ],
+  [ // Lower B
+    [ // Phase 1
+      ["Kickstand RDL", 10, " ea", "{M} KB, back foot resting lightly for balance. Hinge with a flat back"],
+      ["Banded Good Morning", 12, "", "Band under the feet and over the shoulders. Hinge until the hamstrings load"],
+      ["Hamstring Towel Slides", 10, "", "Towel under the heels on a smooth floor. Slide out slowly, curl back with control"],
+      ["Banded Frog Pump", 15, "", "Mini band above the knees, soles of the feet together. Drive the hips up and squeeze"],
+      ["Banded Clamshell", 15, " ea", "Side-lying, mini band above the knees, feet together. Open the top knee, hips stay stacked"],
+    ],
+    [ // Phase 2
+      ["KB Clean (Reset Each Rep)", 8, " ea", "{M} KB. Set it down between reps and clean from the floor, keep it close"],
+      ["Banded Sumo Deadlift", 12, "", "Stand on a long band, {H} KB between the feet. Wide stance, drive the floor away"],
+      ["Hamstring Walkouts", 8, "", "Bridge position. Walk the heels out and back, hips stay high"],
+      ["Hip Thrust", 12, "", "Upper back on a bench or couch, {H} KB on the hips. Squeeze at the top"],
+      ["Banded Pull-Through", 15, "", "Band anchored low behind you. Hinge back, then snap the hips forward"],
+    ],
+    [ // Phase 3
+      ["KB Swing", null, null, "{H} KB. Hinge and snap the hips, the arms just guide the bell to chest height", 30],
+      ["KB High Pull", 12, "", "{M} KB between the feet. Drive the hips, pull to chest height, elbows high"],
+      ["Banded Glute Bridge March", 12, " ea", "Mini band above the knees. Hold the bridge and march slowly, hips level"],
+      ["KB Sumo Squat to High Pull", 10, "", "{M} KB. Squat wide, stand and pull to the chest, elbows lead"],
+      ["Seated KB Calf Raise", 15, "", "Seated, {H} KB resting on the knees. Full range, 2 sec lower"],
+    ],
+    [ // Phase 4
+      ["KB Jefferson Deadlift", 8, " ea", "{H} KB between the legs, straddle stance. Stand tall without twisting"],
+      ["KB Turkish Get-Up", 3, " ea", "{M} KB. Go slow and keep your eyes on the bell. Quality over reps"],
+      ["Slider Reverse Lunge", 8, " ea", "Towel under the back foot on a smooth floor. Slide back, pull through the front heel"],
+      ["Banded Stiff-Leg Deadlift", 10, "", "Stand on a long band, DBs in hand. Soft knees, hinge until the hamstrings load"],
+      ["KB Rack Carry", null, null, "{M} KB in the rack position, tall posture. Switch arms each round", 40],
+    ],
+  ],
+  [ // Upper B
+    [ // Phase 1
+      ["TRX Y-Raise", 10, "", "Walk the feet forward to make it harder. Arms form a Y, shoulder blades down. Take turns on the TRX"],
+      ["DB Bent-Over Reverse Fly", 12, "", "Light DBs. Hinge, lead with the elbows, squeeze the shoulder blades"],
+      ["Single-Arm DB Row", 10, " ea", "Hand and knee on a chair or bench, flat back, pull the elbow to the hip"],
+      ["Banded Lateral Raise", 12, "", "Stand on the band, raise to shoulder height, slow lower"],
+      ["Cross-Body Hammer Curl", 10, " ea", "Curl across the body toward the opposite shoulder, slow lower"],
+    ],
+    [ // Phase 2
+      ["TRX T-Fly", 10, "", "Body at an angle, arms out wide in a T, thumbs up. Take turns on the TRX"],
+      ["Renegade Row", 6, " ea", "Two DBs, plank with the feet wide. Row one side then the other, hips stay level"],
+      ["DB Arnold Press", 10, "", "Start with palms facing you, rotate as you press, slow lower"],
+      ["Banded Curl to Press", 10, "", "Stand on the band, curl, then press overhead, control the lower"],
+      ["Banded Overhead Triceps Extension", 12, "", "Stand on the band, hands behind the head, extend overhead, elbows stay close"],
+    ],
+    [ // Phase 3
+      ["TRX Chest Fly", 10, "", "Arms wide, soft elbows, squeeze the handles together at the top. Take turns on the TRX"],
+      ["Banded Kneeling Lat Pulldown", 12, "", "Band anchored high, kneel tall, pull the elbows down to the ribs"],
+      ["Prone Y-T-W", 6, " each", "Face down on the floor, light DBs or bodyweight. Raise into a Y, then T, then W"],
+      ["KB Upright Row", 10, "", "{M} KB held with both hands. Elbows lead, pull to the chest, slow lower"],
+      ["DB Hammer Curl to Press", 10, "", "Curl the DBs up, then press overhead. Slow lower"],
+    ],
+    [ // Phase 4
+      ["DB High Pull", 10, "", "Hip drive, elbows lead high, control the lower"],
+      ["Banded Single-Arm Row", 10, " ea", "Band anchored at chest height, row to the ribs, rotate slightly"],
+      ["Single-Arm DB Floor Press", 8, " ea", "Lying on the floor, press one DB up, other hand on the belly. Pause at the top"],
+      ["KB Turkish Get-Up", 2, " ea", "{L} KB. Second get-up day of the week, so keep it light and focus on every position"],
+      ["Banded Curl, Slow Lower", 12, "", "Stand on the band, curl up, take 3 sec to lower"],
+    ],
+  ],
+];
+
+// optional core finishers. 4 moves each, two versions per phase.
+const PP_CORE = [
+  [ // Phase 1
+    [
+      ["Dead Bug", 10, " ea", "Lower back pressed down, opposite arm and leg lower slowly"],
+      ["Reverse Crunch", 12, "", "Lift the hips off the floor slowly, no momentum"],
+      ["Side Plank with Reach", 8, " ea", "Thread the top arm under the body and open back up"],
+      ["Banded Pallof Press", 10, " ea", "Band anchored at chest height to your side. Press out, resist the pull"],
+    ],
+    [
+      ["Bird Dog", 10, " ea", "Pause 2 sec at full extension, hips level"],
+      ["Plank Shoulder Taps", 20, " total", "Feet wide, hips do not rock"],
+      ["Hollow Hold", null, null, "Lower back pressed down, arms overhead, legs low", 25],
+      ["Tall-Kneeling Band Chop", 10, " ea", "Band anchored high. Chop down and across, ribs stay stacked"],
+    ],
+  ],
+  [ // Phase 2
+    [
+      ["Flutter Kicks", null, null, "Lower back pressed down, small fast kicks", 30],
+      ["Bicycle Crunch", 20, " total", "Slow and controlled, elbow to opposite knee"],
+      ["Banded Dead Bug", 10, " ea", "Hold the band in both hands and press out as the opposite leg lowers"],
+      ["Side Plank Hip Dips", 10, " ea", "Elbow under the shoulder, lower the hip and lift it back up"],
+    ],
+    [
+      ["Hollow Rocks", 12, "", "Lower back pressed down, rock as one piece"],
+      ["Bear Crawl Hold", null, null, "Knees an inch off the floor, flat back", 30],
+      ["Banded Woodchop", 10, " ea", "Band anchored low, pull up and across, pivot the back foot"],
+      ["Plank Reach-Outs", 10, " ea", "High plank, reach one arm forward, hips stay level"],
+    ],
+  ],
+  [ // Phase 3
+    [
+      ["V-Ups", 12, "", "Reach hands to toes, lower slowly"],
+      ["Suitcase Carry", null, null, "{H} KB in one hand, walk tall, switch hands each round", 40],
+      ["KB Halo", 8, " ea direction", "{L} KB around the head, ribs down, slow circles"],
+      ["Slow Mountain Climber", 20, " total", "High plank, drive each knee in slowly, hips level"],
+    ],
+    [
+      ["Plank with Leg Lift", 10, " ea", "Forearm plank, lift one leg, squeeze the glute, no rocking"],
+      ["Russian Twist", 20, " total", "{L} KB held at the chest, feet down, rotate from the ribs"],
+      ["Hollow Body Hold", null, null, "Lower back pressed down, arms and legs long", 30],
+      ["Reverse Crunch", 12, "", "Lift the hips off the floor slowly, no momentum"],
+    ],
+  ],
+  [ // Phase 4
+    [
+      ["KB Plank Drag", 8, " ea", "High plank, drag a {L} KB under the body side to side, hips stay level"],
+      ["Leg Lowers", 10, "", "Lying on your back, legs straight up, lower slowly and stop an inch off the floor"],
+      ["Forearm Plank Saw", null, null, "Feet on a towel on a smooth floor, rock back and forward a few inches", 30],
+      ["Sit-Up with Press", 10, "", "{L} KB at the chest, sit up and press overhead, lower with control"],
+    ],
+    [
+      ["Banded Pallof Press", 10, " ea", "Band anchored at chest height to your side. Press out, resist the pull"],
+      ["Superman Pulse", 15, "", "Face down, lift the arms and legs and pulse small. Keep the neck long"],
+      ["Side Plank", null, null, "Hold one side, then switch each round. Hips stacked, long line", 30],
+      ["Bicycle Crunch", 20, " total", "Slow and controlled, elbow to opposite knee"],
+    ],
+  ],
+];
+
+const PP_PROFILES = {
+  "16wk-pair":    { H: "53 lb", M: "25 lb", L: "12 lb", swap: {}, first: "tread" },
+  "16wk-pair-v2": { H: "25 lb", M: "12 lb", L: "12 lb", swap: {}, first: "row" },
+};
+
+function ppMachines(d, ph, pw, w, deload) {
+  const L = w === 1 || w === 16 ? 10 : [[6,7,7,6],[7,7,8,6],[7,8,8,6],[8,8,8,6]][ph][pw];
+  const R = (cycle) => String(Math.max(1, Math.round(L / cycle)));
+  const X = (name, sets, reps, note) => ({ name, sets, reps, note: note + (deload ? " Deload week: ease off one notch." : ""), est: L });
+  const Lm = String(L);
+  const tr = [
+    [
+      [X("Run/Walk Intervals", R(2), "1 min run + 1 min walk", "Run at RPE 6, walk at 3.0 mph, 1% incline"),
+       X("Incline Walk", "1", Lm + " min at 8% incline", "Brisk walk, no handrails, 3.0 to 3.5 mph"),
+       X("Run/Walk Intervals", R(3), "2 min run + 1 min walk", "Run at RPE 6 to 7, walk at 3.0 mph, 1% incline"),
+       X("Easy Jog", "1", Lm + " min easy", "RPE 5, relaxed breathing, 1% incline")],
+      [X("Hill Repeats", R(2), "1 min at 6% incline + 1 min walk", "Hard but controlled, RPE 7. Walk at 0% between"),
+       X("Incline Rounds", R(3), "2 min at 10% incline + 1 min at 3%", "Brisk walk, no handrails, RPE 7"),
+       X("Tempo Run", "1", Lm + " min steady hard", "RPE 7. Hold an even pace the whole way"),
+       X("Run/Walk Intervals", R(3), "2 min run + 1 min walk", "Run at RPE 7, walk at 3.0 mph")],
+      [X("Speed Intervals", Lm, "30 sec fast + 30 sec easy", "Fast is RPE 8, easy is a walk or slow jog"),
+       X("Incline Climb", "1", Lm + " min, start at 4% and add 1% every minute", "Brisk walk, no handrails"),
+       X("Tempo Run", "1", Lm + " min steady hard", "RPE 7 to 8, even pace"),
+       X("Speed Intervals", Lm, "40 sec fast + 20 sec easy", "Fast is RPE 8, easy is a walk")],
+      [X("Hard Hill Repeats", R(2), "1 min fast at 8% incline + 1 min walk", "RPE 8. Walk at 0% between"),
+       X("Max Incline Walk", "1", Lm + " min at 12% incline", "Fastest walk you can hold, no handrails"),
+       X("Tempo Run", "1", Lm + " min steady hard", "RPE 8, last minute all out"),
+       X("Race Pace Repeats", R(3), "2 min hard + 1 min easy", "Hard is RPE 8, easy is a walk")],
+    ],
+  ][0][ph][d];
+  const rw = [
+    [X("Rower Intervals", R(2.7), "250m + 90 sec rest", "Moderate pace RPE 6, damper 4 to 5, 22 to 24 strokes per minute"),
+     X("Steady Row", "1", Lm + " min", "Conversational pace, RPE 5, 20 to 22 strokes per minute"),
+     X("Hard/Easy Rounds", R(2), "1 min hard + 1 min easy", "Hard is RPE 7, easy is light strokes"),
+     X("30/30 Rounds", Lm, "30 sec hard + 30 sec easy", "Hard is RPE 7, easy is light strokes")],
+    [X("Rower Repeats", R(3.3), "500m + 60 sec rest", "RPE 7, hold the same split every rep"),
+     X("Steady Row", "1", Lm + " min", "RPE 6. Every 2 minutes, take 10 hard strokes"),
+     X("Hard/Easy Rounds", R(2), "1 min hard + 1 min easy", "Hard is RPE 8, easy is light strokes"),
+     X("30/30 Rounds", Lm, "30 sec hard + 30 sec easy", "Hard is RPE 8")],
+    [X("10/10 Sprints", "2", "8 rounds of 10 sec all out + 10 sec easy, 60 sec rest between sets", "All out means all out. Easy means keep the handle moving"),
+     X("Steady Row", "1", Lm + " min", "RPE 6, smooth strokes"),
+     X("Rower Repeats", R(3.3), "500m + 60 sec rest", "RPE 8, try to beat last week's split"),
+     X("30/30 Rounds", Lm, "30 sec hard + 30 sec easy", "Hard is RPE 9")],
+    [X("Race Pace Repeats", R(3.3), "500m + 60 sec rest", "Goal 2000m pace or faster"),
+     X("Steady Row", "1", Lm + " min", "RPE 6, smooth and relaxed"),
+     X("Hard/Easy Rounds", R(3), "90 sec hard + 90 sec easy", "Hard is RPE 8 to 9"),
+     X("All-Out 250s", R(2.7), "250m all out + 90 sec rest", "Empty the tank every rep, then recover fully")],
+  ][ph][d];
+  if (d === 3 && (w === 1 || w === 16)) {
+    const re = w === 16;
+    return {
+      tread: { name: re ? "1 Mile Treadmill Retest" : "1 Mile Treadmill Test", sets: "1", reps: "1 mile for time", est: 10,
+        note: re ? "Same incline and approach as week 1. Compare your time and speed" : "Pick a pace you can hold for the whole mile, 1% incline. Log your time and speed. You repeat this in week 16" },
+      row: { name: re ? "2000m Row Retest" : "2000m Row Test", sets: "1", reps: "2000m for time", est: 10,
+        note: re ? "Same damper and plan as week 1. Compare your time and split" : "Damper 4 to 5. Steady hard, even splits. Log your time and average split. You repeat this in week 16" },
+      L: 10,
+    };
+  }
+  return { tread: tr, row: rw, L };
+}
+
+function build16PairDays(planId, weekNum) {
+  const prof = PP_PROFILES[planId] || PP_PROFILES["16wk-pair"];
+  const pw = (weekNum - 1) % 4;
+  const ph = Math.floor((weekNum - 1) / 4);
+  const deload = pw === 3 && weekNum !== 16;
+  const retest = weekNum === 1 || weekNum === 16;
+  const mk = (arr, kind) => arr.map((d, i) => p16Ex(d, i, pw, weekNum, prof, kind));
+  const tipOf = (base) => (deload ? "Deload week: fewer sets, keep the effort smooth. " : "") + base;
+  const order = (m) => prof.first === "tread" ? [m.tread, m.row] : [m.row, m.tread];
+  const swapNote = "Both of you do the same moves. One of you starts on the treadmill and the other on the rower, then swap when the round time is up.";
+  const rest = (label, name, tip) => ({ label, name, tag: "rest", duration: "", warmup: null, sections: [], tip });
+
+  const strengthDay = (label, name, d, warm, tip) => {
+    const m = ppMachines(d, ph, pw, weekNum, deload);
+    const moves = PP_MOVES[d][ph];
+    const useMoves = (d === 3 && retest) ? moves.slice(0, 3) : moves;
+    const firstTitle = prof.first === "tread" ? "Round 1: Treadmill" : "Round 1: Rower";
+    const secondTitle = prof.first === "tread" ? "Round 2: Rower" : "Round 2: Treadmill";
+    const core = PP_CORE[ph][d % 2];
+    const [a, b] = order(m);
+    return {
+      label, name, tag: "strength", duration: "40 to 45 min",
+      warmup: warm,
+      sections: [
+        { title: "Strength (same moves, your own weights)", exercises: mk(useMoves, "main") },
+        { title: firstTitle + " (" + m.L + " min)", exercises: [a] },
+        { title: secondTitle + " (" + m.L + " min)", exercises: [b] },
+        { title: "Optional Core Finisher (about 5 min)", exercises: mk(core, "core") },
+      ],
+      tip: tipOf(tip + " " + swapNote),
+    };
+  };
+
+  return [
+    strengthDay("MON", "Lower A: Quads + Glutes", 0,
+      "5 min: hip circles, bodyweight squats, glute bridges, leg swings",
+      "Take turns on shared gear like the TRX. Pick loads that leave 2 reps in the tank."),
+    strengthDay("TUE", "Upper A: Push + Back", 1,
+      "5 min: arm circles, band pull-aparts, scap push-ups, cat-cow",
+      "Control the lowering on every rep. Share the TRX, one of you works while the other rests."),
+    rest("WED", "Open Day", "Open day. An easy 20 to 30 minute walk is a great use of it if you feel like moving."),
+    strengthDay("THU", "Lower B: Hinge + Hamstrings", 2,
+      "5 min: good mornings, hip hinges with a band, glute bridges, leg swings",
+      "Flat back on every hinge. Stop a set when your form slips."),
+    strengthDay("FRI", "Upper B: Pull + Shoulders + Arms", 3,
+      "5 min: arm circles, band pull-aparts, thoracic rotations, scap push-ups",
+      retest ? "Benchmark day: a shorter strength block, then the 1 mile and 2000m tests. Log both times, you repeat them in week 16." : "Squeeze at the top of every pull. Keep the shoulders down away from the ears."),
+    rest("SAT", "Open Day", "Open day. Optional easy walk, bike, or stretching. Nothing hard today."),
+    rest("SUN", "Full Rest", "Full rest. Sleep well and prep food for the week."),
+  ];
+}
+
+WORKOUT_PLAN_DATA["16wk-pair"] = {
+  id: "16wk-pair",
+  name: "16-Week Partner Plan · Joseph (treadmill first)",
+  description: "4 strength days, 40 to 45 min · same moves as Laura · KB · DB · TRX · Bands · Treadmill · Rower",
+  totalWeeks: 16, daysPerWeek: 4,
+  phases: P16_PHASES, weekFocus: PP_FOCUS, baseDays: [],
+};
+WORKOUT_PLAN_DATA["16wk-pair-v2"] = {
+  id: "16wk-pair-v2",
+  name: "16-Week Partner Plan · Laura (rower first)",
+  description: "4 strength days, 40 to 45 min · same moves as Joseph · KB · DB · TRX · Bands · Treadmill · Rower",
+  totalWeeks: 16, daysPerWeek: 4,
+  phases: P16_PHASES, weekFocus: PP_FOCUS, baseDays: [],
+};
+
 
 
 // Builds a specific week's days with progressive overload applied
 function buildWeekDays(planId, weekNum) {
   const plan = WORKOUT_PLAN_DATA[planId];
   if (!plan) return [];
+  if (planId.indexOf("16wk-pair") === 0) return build16PairDays(planId, weekNum);
   if (planId.indexOf("16wk-") === 0) return build16WeekDays(planId, weekNum);
   const base = JSON.parse(JSON.stringify(plan.baseDays));
 
