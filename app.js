@@ -4957,6 +4957,301 @@ function Segmented({ C, options, value, onChange }) {
     ),
   );
 }
+// ---- Claude features: quick log, chat, weekly check-in ----
+function claudeNeedsSignIn(C, onSignIn, what) {
+  return React.createElement(
+    "div",
+    { style: { fontSize: 15, color: C.textMid, lineHeight: 1.4 } },
+    "Sign in with Google to " + what + ". ",
+    React.createElement("button", { onClick: onSignIn, style: { background: "none", border: "none", padding: 0, color: C.blue, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Sign in"),
+  );
+}
+const SPARK_PATH = "M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z";
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * scale);
+  cv.height = Math.round(bmp.height * scale);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  return cv.toDataURL("image/jpeg", 0.82);
+}
+function ClaudeQuickLog({ C, darkMode, aiCall, signedIn, onSignIn, meal, onAdd }) {
+  const [text, setText] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [items, setItems] = React.useState(null);
+  const [note, setNote] = React.useState("");
+  const [err, setErr] = React.useState("");
+  const [listening, setListening] = React.useState(false);
+  const [photo, setPhoto] = React.useState(null);
+  const fileRef = React.useRef(null);
+  const recRef = React.useRef(null);
+  const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const run = async (payload) => {
+    setBusy(true);
+    setErr("");
+    setItems(null);
+    try {
+      const r = await aiCall("ai-log", payload);
+      setItems(r.items.map((it, i) => ({ ...it, key: i, on: true, qty: 1 })));
+      setNote(r.note || "");
+      if (!r.items.length) setErr("Claude couldn't find any food in that. Try adding a bit more detail.");
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy(false);
+  };
+  const talk = () => {
+    if (!SR) return;
+    if (listening && recRef.current) {
+      recRef.current.stop();
+      return;
+    }
+    const rec = new SR();
+    rec.lang = "en-US";
+    rec.interimResults = true;
+    rec.onresult = (e) => setText(Array.from(e.results).map((r) => r[0].transcript).join(" "));
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+  const pick = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const img = await shrinkPhoto(f);
+      setPhoto(img);
+      run({ image: img, text });
+    } catch (x) {
+      setErr("Couldn't read that photo. Try another.");
+    }
+  };
+  const chosen = (items || []).filter((i) => i.on);
+  const sum = chosen.reduce((a, i) => a + i.calories * i.qty, 0);
+  const pill = (bg, fg) => ({ height: 48, minWidth: 48, padding: "0 14px", borderRadius: 14, border: "none", background: bg, color: fg, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 });
+  return React.createElement(
+    "section",
+    { "aria-label": "Log with Claude", style: { background: C.navy, color: "#fff", borderRadius: 24, padding: 18, marginBottom: 14 } },
+    React.createElement(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10 } },
+      React.createElement(Icon, { d: SPARK_PATH, size: 18, fill: "#ffc233", color: "#ffc233" }),
+      React.createElement("div", { style: { fontFamily: SORA, fontWeight: 800, fontSize: 17 } }, "Log with Claude"),
+    ),
+    !signedIn
+      ? React.createElement("div", { style: { fontSize: 15, color: "#c9d1de" } }, "Sign in with Google to describe or snap your food. ", React.createElement("button", { onClick: onSignIn, style: { background: "none", border: "none", padding: 0, color: "#ffc233", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Sign in"))
+      : React.createElement(
+          React.Fragment,
+          null,
+          React.createElement("label", { htmlFor: "claude-log-text", style: { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" } }, "What did you eat?"),
+          React.createElement("textarea", {
+            id: "claude-log-text",
+            value: text,
+            rows: 2,
+            placeholder: listening ? "Listening..." : "e.g. Chipotle chicken bowl and a Coke",
+            onChange: (e) => setText(e.target.value),
+            style: { width: "100%", boxSizing: "border-box", borderRadius: 14, border: "1.5px solid #26344d", background: "#0f1a2c", color: "#fff", padding: "12px 14px", fontSize: 16, fontFamily: "inherit", resize: "none", outline: "none" },
+          }),
+          React.createElement(
+            "div",
+            { style: { display: "flex", gap: 8, marginTop: 10 } },
+            SR && React.createElement("button", { "aria-label": listening ? "Stop listening" : "Speak", "aria-pressed": listening, onClick: talk, style: pill(listening ? "#ff5a36" : "#26344d", "#fff") }, React.createElement(Icon, { d: "M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3", size: 20 })),
+            React.createElement("button", { "aria-label": "Snap a photo", onClick: () => fileRef.current && fileRef.current.click(), style: pill("#26344d", "#fff") }, React.createElement(Icon, { d: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z", size: 20 })),
+            React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", capture: "environment", onChange: pick, style: { display: "none" } }),
+            React.createElement("button", { onClick: () => text.trim() && run({ text }), disabled: busy || !text.trim(), style: Object.assign(pill("#ffc233", "#142033"), { flex: 1, opacity: busy || !text.trim() ? 0.6 : 1 }) }, busy ? "Thinking..." : "Log it"),
+          ),
+          photo && busy && React.createElement("img", { src: photo, alt: "Your meal photo", style: { width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 14, marginTop: 10 } }),
+          err && React.createElement("div", { role: "alert", style: { marginTop: 10, fontSize: 14, color: "#ffb3a3" } }, err),
+          items &&
+            items.length > 0 &&
+            React.createElement(
+              "div",
+              { style: { marginTop: 12, background: C.card, color: C.text, borderRadius: 18, padding: "6px 14px 14px" } },
+              items.map((it) =>
+                React.createElement(
+                  "div",
+                  { key: it.key, style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: `1px solid ${C.border}` } },
+                  React.createElement("input", { type: "checkbox", checked: it.on, "aria-label": "Include " + it.name, onChange: () => setItems(items.map((x) => (x.key === it.key ? { ...x, on: !x.on } : x))), style: { width: 22, height: 22, accentColor: "#ff5a36", flexShrink: 0 } }),
+                  React.createElement(
+                    "div",
+                    { style: { flex: 1, minWidth: 0, opacity: it.on ? 1 : 0.5 } },
+                    React.createElement("div", { style: { fontSize: 15, fontWeight: 700 } }, it.name),
+                    React.createElement("div", { style: { fontSize: 13, color: C.textLight } }, it.serving + " · P " + it.protein + "g C " + it.carbs + "g F " + it.fat + "g" + (it.confidence === "low" ? " · rough guess" : "")),
+                  ),
+                  React.createElement(
+                    "div",
+                    { style: { display: "flex", alignItems: "center", gap: 4, flexShrink: 0 } },
+                    React.createElement("button", { "aria-label": "Less", onClick: () => setItems(items.map((x) => (x.key === it.key ? { ...x, qty: Math.max(0.5, x.qty - 0.5) } : x))), style: { width: 30, height: 30, borderRadius: 8, border: "none", background: C.border, color: C.text, fontWeight: 800, cursor: "pointer" } }, "−"),
+                    React.createElement("span", { style: { minWidth: 30, textAlign: "center", fontSize: 14, fontWeight: 800 } }, it.qty + "×"),
+                    React.createElement("button", { "aria-label": "More", onClick: () => setItems(items.map((x) => (x.key === it.key ? { ...x, qty: x.qty + 0.5 } : x))), style: { width: 30, height: 30, borderRadius: 8, border: "none", background: C.border, color: C.text, fontWeight: 800, cursor: "pointer" } }, "+"),
+                  ),
+                ),
+              ),
+              note && React.createElement("div", { style: { fontSize: 13, color: C.textLight, marginTop: 10 } }, note),
+              React.createElement(
+                "button",
+                {
+                  disabled: !chosen.length,
+                  onClick: () => {
+                    onAdd(chosen);
+                    setItems(null);
+                    setText("");
+                    setPhoto(null);
+                  },
+                  style: { marginTop: 12, width: "100%", height: 50, borderRadius: 14, border: "none", background: C.blue, color: "#fff", fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", opacity: chosen.length ? 1 : 0.5 },
+                },
+                "Add " + chosen.length + (chosen.length === 1 ? " item" : " items") + " to " + (meal === "Snack" ? "Snacks" : meal) + " · " + Math.round(sum) + " cal",
+              ),
+            ),
+        ),
+  );
+}
+function ClaudeChat({ C, aiCall, getContext, onClose, signedIn, onSignIn }) {
+  const [msgs, setMsgs] = React.useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("mt-claude-chat") || "[]");
+    } catch (e) {
+      return [];
+    }
+  });
+  const [input, setInput] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const endRef = React.useRef(null);
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem("mt-claude-chat", JSON.stringify(msgs.slice(-20)));
+    } catch (e) {}
+    if (endRef.current) endRef.current.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
+  const send = async (q) => {
+    const text = (q || input).trim();
+    if (!text || busy) return;
+    const next = [...msgs, { role: "user", content: text }];
+    setMsgs(next);
+    setInput("");
+    setBusy(true);
+    try {
+      const r = await aiCall("ai-chat", { messages: next, context: getContext() });
+      setMsgs([...next, { role: "assistant", content: r.reply }]);
+    } catch (e) {
+      setMsgs([...next, { role: "assistant", content: e.message, error: true }]);
+    }
+    setBusy(false);
+  };
+  const ideas = ["What should I eat for dinner to hit my protein?", "How did I do this week?", "Swap a move in today's workout, my knee is sore"];
+  return React.createElement(
+    "div",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Ask Claude", style: { position: "fixed", inset: 0, zIndex: 300, background: C.bg, display: "flex", flexDirection: "column", maxWidth: 480, margin: "0 auto" } },
+    React.createElement(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 10, padding: "16px 18px 10px" } },
+      React.createElement("button", { "aria-label": "Close", onClick: onClose, style: { width: 44, height: 44, borderRadius: 999, border: "none", background: C.card, color: C.text, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: C.shadow, cursor: "pointer" } }, React.createElement(Icon, { name: "close", size: 18, sw: 2.6 })),
+      React.createElement("h2", { style: { margin: 0, fontFamily: SORA, fontWeight: 800, fontSize: 24, color: C.text, flex: 1 } }, "Ask Claude"),
+      msgs.length > 0 && React.createElement("button", { onClick: () => setMsgs([]), style: { background: "none", border: "none", color: C.blue, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit", padding: 8 } }, "New chat"),
+    ),
+    React.createElement(
+      "div",
+      { style: { flex: 1, overflowY: "auto", padding: "6px 18px 12px", display: "flex", flexDirection: "column", gap: 10 } },
+      !signedIn && React.createElement("div", { style: cardStyle(C) }, claudeNeedsSignIn(C, onSignIn, "chat with Claude about your data")),
+      signedIn &&
+        msgs.length === 0 &&
+        React.createElement(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: 8 } },
+          React.createElement("div", { style: { fontSize: 15, color: C.textMid, margin: "4px 0 6px" } }, "Claude can see your goals, recent food, workouts and weight. Try:"),
+          ideas.map((t) => React.createElement("button", { key: t, onClick: () => send(t), style: { textAlign: "left", padding: "14px 16px", borderRadius: 16, border: "none", background: C.card, color: C.text, fontSize: 15, fontWeight: 700, boxShadow: C.shadow, cursor: "pointer", fontFamily: "inherit" } }, t)),
+        ),
+      msgs.map((m, i) =>
+        React.createElement(
+          "div",
+          { key: i, style: { alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "86%", whiteSpace: "pre-wrap", lineHeight: 1.45, fontSize: 15, padding: "11px 14px", borderRadius: m.role === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px", background: m.role === "user" ? C.navy : m.error ? C.redLight : C.card, color: m.role === "user" ? "#fff" : C.text, boxShadow: m.role === "user" ? "none" : C.shadow } },
+          m.content,
+        ),
+      ),
+      busy && React.createElement("div", { "aria-live": "polite", style: { alignSelf: "flex-start", fontSize: 15, color: C.textLight, padding: "6px 4px" } }, "Claude is thinking..."),
+      React.createElement("div", { ref: endRef }),
+    ),
+    signedIn &&
+      React.createElement(
+        "form",
+        { onSubmit: (e) => { e.preventDefault(); send(); }, style: { display: "flex", gap: 8, padding: "10px 18px calc(14px + env(safe-area-inset-bottom))", borderTop: `1px solid ${C.border}`, background: C.bg } },
+        React.createElement("label", { htmlFor: "claude-chat-input", style: { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" } }, "Message Claude"),
+        React.createElement("input", { id: "claude-chat-input", value: input, onChange: (e) => setInput(e.target.value), placeholder: "Ask about food, training or progress", style: { flex: 1, minWidth: 0, height: 50, borderRadius: 16, border: `1.5px solid ${C.border}`, background: C.card, color: C.text, padding: "0 14px", fontSize: 16, fontFamily: "inherit" } }),
+        React.createElement("button", { type: "submit", "aria-label": "Send", disabled: busy || !input.trim(), style: { width: 50, height: 50, borderRadius: 16, border: "none", background: C.blue, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", opacity: busy || !input.trim() ? 0.6 : 1 } }, React.createElement(Icon, { name: "send", size: 20 })),
+      ),
+  );
+}
+function weekKeyOf(d) {
+  const x = new Date(d);
+  x.setHours(12, 0, 0, 0);
+  x.setDate(x.getDate() - x.getDay());
+  return x.toISOString().slice(0, 10);
+}
+function CoachCard({ C, aiCall, getContext, signedIn, onSignIn, onAsk }) {
+  const wk = weekKeyOf(new Date());
+  const [data, setData] = React.useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem("mt-coach-checkin") || "null");
+      return c && c.week === wk ? c.data : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState("");
+  const get = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await aiCall("ai-coach", { context: getContext() });
+      setData(r);
+      localStorage.setItem("mt-coach-checkin", JSON.stringify({ week: wk, data: r }));
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy(false);
+  };
+  const list = (title, arr, color) =>
+    arr.length > 0 &&
+    React.createElement(
+      "div",
+      { style: { marginTop: 14 } },
+      React.createElement("div", { style: eyebrow(color) }, title),
+      arr.map((t, i) => React.createElement("div", { key: i, style: { display: "flex", gap: 10, marginTop: 8, fontSize: 15, lineHeight: 1.4, color: "#fff" } }, React.createElement("span", { "aria-hidden": "true", style: { width: 6, height: 6, borderRadius: 99, background: color, marginTop: 8, flexShrink: 0 } }), t)),
+    );
+  return React.createElement(
+    "section",
+    { "aria-label": "Weekly check-in", style: { background: C.navy, color: "#fff", borderRadius: 28, padding: 22, marginBottom: 14, position: "relative", overflow: "hidden" } },
+    React.createElement("div", { "aria-hidden": "true", style: { position: "absolute", right: -30, top: -30, width: 110, height: 110, borderRadius: 999, border: "16px solid #ff5a36", boxSizing: "border-box", opacity: 0.9 } }),
+    React.createElement(
+      "div",
+      { style: { position: "relative" } },
+      React.createElement("div", { style: Object.assign(eyebrow("#ffc233"), { display: "flex", alignItems: "center", gap: 6 }) }, React.createElement(Icon, { d: SPARK_PATH, size: 14, fill: "#ffc233", color: "#ffc233" }), "Weekly check-in"),
+      data
+        ? React.createElement(
+            React.Fragment,
+            null,
+            React.createElement("h2", { style: { margin: "8px 0 0", fontFamily: SORA, fontWeight: 800, fontSize: 22, lineHeight: 1.25, maxWidth: 280 } }, data.headline),
+            list("Wins", data.wins, "#5ee3d1"),
+            list("For next week", data.tips, "#ffc233"),
+          )
+        : React.createElement("p", { style: { margin: "8px 0 0", fontSize: 16, color: "#c9d1de", lineHeight: 1.4, maxWidth: 280 } }, "Claude reviews your last 7 days of food, training and weight, and gives you a few specific tips."),
+      err && React.createElement("div", { role: "alert", style: { marginTop: 10, fontSize: 14, color: "#ffb3a3" } }, err),
+      !signedIn
+        ? React.createElement("button", { onClick: onSignIn, style: { marginTop: 16, width: "100%", height: 50, borderRadius: 16, border: "none", background: "#ffc233", color: "#142033", fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit" } }, "Sign in to get your check-in")
+        : React.createElement(
+            "div",
+            { style: { display: "flex", gap: 8, marginTop: 16 } },
+            React.createElement("button", { onClick: get, disabled: busy, style: { flex: 1, height: 50, borderRadius: 16, border: "none", background: "#ffc233", color: "#142033", fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", opacity: busy ? 0.7 : 1 } }, busy ? "Reviewing your week..." : data ? "Refresh" : "Get my check-in"),
+            React.createElement("button", { onClick: onAsk, style: { height: 50, padding: "0 16px", borderRadius: 16, border: "1.5px solid #3a4a66", background: "transparent", color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" } }, "Ask Claude"),
+          ),
+    ),
+  );
+}
+
 function MacroBar({ label, value, goal, color, C }) {
   const pct = Math.min((value / goal) * 100, 100);
   const over = value > goal;
@@ -5249,6 +5544,7 @@ function App() {
   const [editingWeightVal, setEditingWeightVal] = useState("");
   const [workoutTab, setWorkoutTab] = useState("log");
   const [progSeg, setProgSeg] = useState("weight");
+  const [showChat, setShowChat] = useState(false);
   const [homePlan, setHomePlan] = useState({ planId: null, progress: {} });
   const [workouts, setWorkouts] = useState(() => {
     try {
@@ -6996,6 +7292,54 @@ function App() {
     haptic("success");
     setTab("log");
   };
+  const aiCall = async (path, payload) => {
+    if (!googleUser) throw new Error("Sign in with Google to use Claude");
+    const token = await googleUser.getIdToken();
+    let r;
+    try {
+      r = await fetch("/api/" + path, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify(payload) });
+    } catch (e) {
+      throw new Error("No connection. Check your internet and try again.");
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Claude couldn't answer right now");
+    return j;
+  };
+  const getAiContext = () => {
+    const sumDay = (k) => (entries[k] || []).reduce((a, e) => ({ cal: a.cal + e.calories * e.qty, p: a.p + e.protein * e.qty, c: a.c + e.carbs * e.qty, f: a.f + e.fat * e.qty }), { cal: 0, p: 0, c: 0, f: 0 });
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const k = dateKey(d);
+      const t = sumDay(k);
+      const w = (workouts[k] || []).map((x) => x.name || x.cardioType || "workout");
+      return k + ": " + ((entries[k] || []).length ? Math.round(t.cal) + " cal, P" + Math.round(t.p) + " C" + Math.round(t.c) + " F" + Math.round(t.f) : "no food logged") + (w.length ? "; trained: " + w.join(", ") : "") + (waterLog[k] ? "; water " + waterLog[k] + "oz" : "") + (weightLog[k] ? "; weight " + weightLog[k] + " " + bodyWeightUnit : "");
+    });
+    const today = dateKey(new Date());
+    const items = (entries[today] || []).map((e) => (e.meal || "") + ": " + e.name + " x" + e.qty + " (" + Math.round(e.calories * e.qty) + " cal, " + Math.round(e.protein * e.qty) + "g protein)");
+    const now = new Date();
+    return [
+      "Name: " + ((userName || "").split(" ")[0] || "the user"),
+      "Now: " + now.toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+      "Daily goals: " + goals.calories + " cal, protein " + goals.protein + "g, carbs " + goals.carbs + "g, fat " + goals.fat + "g; water " + waterGoal + "oz",
+      "Today's food: " + (items.length ? items.join("; ") : "nothing yet"),
+      "Last 7 days (newest first):",
+      ...days,
+      fitSteps !== null && fitSteps !== undefined ? "Steps today: " + fitSteps : "",
+      homePlan.planId && WORKOUT_PLAN_DATA[homePlan.planId] ? "Training plan: " + WORKOUT_PLAN_DATA[homePlan.planId].name : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  };
+  const addAiEntries = (items) => {
+    const base = Date.now();
+    const added = items.map((it, i) => ({ id: base + i, name: it.name + (it.serving ? " (" + it.serving + ")" : ""), calories: it.calories, protein: it.protein, carbs: it.carbs, fat: it.fat, meal: form.meal, qty: it.qty || 1 }));
+    setEntries((prev) => ({ ...prev, [selectedDate]: [...(prev[selectedDate] || []), ...added] }));
+    showToast("Added " + added.length + (added.length === 1 ? " item" : " items"));
+    haptic("success");
+    setTab("log");
+    window.scrollTo(0, 0);
+  };
   const removeEntry = (id) =>
     setEntries((prev) => ({
       ...prev,
@@ -7244,6 +7588,7 @@ function App() {
         paddingBottom: "calc(96px + env(safe-area-inset-bottom))",
       },
     },
+    showChat && React.createElement(ClaudeChat, { C: C, aiCall: aiCall, getContext: getAiContext, onClose: () => setShowChat(false), signedIn: !!googleUser, onSignIn: signInWithGoogle }),
     toast &&
       React.createElement(
         "div",
@@ -8098,6 +8443,14 @@ React.createElement(
                   ),
                 );
               })(),
+              React.createElement(
+                "button",
+                { onClick: () => setShowChat(true), style: cardStyle(C, { width: "100%", border: "none", textAlign: "left", display: "flex", alignItems: "center", gap: 14, marginBottom: 14, cursor: "pointer", fontFamily: "inherit", color: C.text }) },
+                React.createElement("span", { "aria-hidden": "true", style: { width: 46, height: 46, borderRadius: 16, background: C.navy, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } }, React.createElement(Icon, { d: SPARK_PATH, size: 22, fill: "#ffc233", color: "#ffc233" })),
+                React.createElement("span", { style: { flex: 1 } }, React.createElement("span", { style: { display: "block", fontFamily: SORA, fontWeight: 800, fontSize: 17 } }, "Ask Claude"), React.createElement("span", { style: { display: "block", fontSize: 14, color: C.textLight, marginTop: 2 } }, "What to eat, how your week went, workout swaps")),
+                React.createElement(Icon, { name: "chevron", size: 18, color: C.textLight }),
+              ),
+              [0, 1].includes(new Date().getDay()) && React.createElement(CoachCard, { C: C, aiCall: aiCall, getContext: getAiContext, signedIn: !!googleUser, onSignIn: signInWithGoogle, onAsk: () => setShowChat(true) }),
               (() => {
                 const now = Date.now();
                 const active = Object.values(challenges || {})
@@ -9359,6 +9712,7 @@ React.createElement("button", { "aria-label": "Add food", onClick: () => { hapti
           React.createElement(
             "div",
             { style: { animation: "fadeIn 0.2s ease" } },
+            React.createElement(ClaudeQuickLog, { C: C, darkMode: darkMode, aiCall: aiCall, signedIn: !!googleUser, onSignIn: signInWithGoogle, meal: form.meal, onAdd: addAiEntries }),
             React.createElement(
               "button",
               { onClick: startScanner, style: { width: "100%", height: 52, marginBottom: 14, borderRadius: 16, border: `2px solid ${C.text}`, background: C.card, color: C.text, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 } },
@@ -15835,7 +16189,7 @@ progSeg === "weight" && React.createElement(React.Fragment, null, React.createEl
                     ),
                   ),
                 )),
-progSeg === "trends" && React.createElement(React.Fragment, null, React.createElement(
+progSeg === "trends" && React.createElement(React.Fragment, null, React.createElement(CoachCard, { C: C, aiCall: aiCall, getContext: getAiContext, signedIn: !!googleUser, onSignIn: signInWithGoogle, onAsk: () => setShowChat(true) }), React.createElement(
                 "div",
                 { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 } },
                 [
@@ -15908,7 +16262,7 @@ progSeg === "trends" && React.createElement(React.Fragment, null, React.createEl
                 },
                 React.createElement(
                   "div",
-                  { style: { fontSize: 13, fontWeight: 800, color: C.text, marginBottom: 14 } },
+                  { style: { fontSize: 13, fontWeight: 800, color: C.text, marginBottom: 32 } },
                   "Calories — Last 7 Days",
                 ),
                 React.createElement(
