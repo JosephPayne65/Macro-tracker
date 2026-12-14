@@ -1,6 +1,6 @@
 importScripts("/push-handler.js");
 
-const CACHE_NAME = "macro-tracker-v4";
+const CACHE_NAME = "macro-tracker-v5";
 const ASSETS = ["/", "/index.html"];
 
 self.addEventListener("install", (e) => {
