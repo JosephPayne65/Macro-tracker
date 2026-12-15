@@ -9737,9 +9737,8 @@ React.createElement("button", { "aria-label": "Add food", onClick: () => { hapti
         tab === "add" &&
           React.createElement(
             "div",
-            { style: { animation: "fadeIn 0.2s ease" } },
+            { style: { animation: "fadeIn 0.2s ease", paddingBottom: addSession.length > 0 ? 90 : 0 } },
             React.createElement(ClaudeQuickLog, { C: C, darkMode: darkMode, aiCall: aiCall, signedIn: !!googleUser, onSignIn: signInWithGoogle, meal: form.meal, onAdd: addAiEntries }),
-            addSession.length > 0 && React.createElement("div", { style: { height: addTrayOpen ? 90 + Math.min(addSession.length, 5) * 52 : 90 } }),
             addSession.length > 0 &&
               React.createElement(
                 "div",
