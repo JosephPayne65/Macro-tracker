@@ -5363,6 +5363,15 @@ function App() {
   const [per100, setPer100] = useState({ calories: "", protein: "", carbs: "", fat: "" });
   const [searchQuery, setSearchQuery] = useState("");
   const [showPresets, setShowPresets] = useState(false);
+  const [addSession, setAddSession] = useState([]);
+  const [addTrayOpen, setAddTrayOpen] = useState(false);
+  const foodSearchRef = React.useRef(null);
+  React.useEffect(() => {
+    if (tab !== "add") {
+      setAddSession([]);
+      setAddTrayOpen(false);
+    }
+  }, [tab]);
   const [editGoals, setEditGoals] = useState(false);
   const [goalDraft, setGoalDraft] = useState(emptyGoals);
   const [selectedDate, setSelectedDate] = useState(todayKey());
@@ -7288,9 +7297,11 @@ function App() {
     setWeightAmount("");
     setSearchQuery("");
     setShowPresets(false);
+    setFoodDBResults([]);
+    setAddSession((prev) => [...prev, { id: entry.id, name: entryName, calories: cal * entry.qty, protein: pro * entry.qty, meal: entry.meal }]);
     showToast(`Added ${entryName}`);
     haptic("success");
-    setTab("log");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const aiCall = async (path, payload) => {
     if (!googleUser) throw new Error("Sign in with Google to use Claude");
@@ -7337,6 +7348,21 @@ function App() {
     setEntries((prev) => ({ ...prev, [selectedDate]: [...(prev[selectedDate] || []), ...added] }));
     showToast("Added " + added.length + (added.length === 1 ? " item" : " items"));
     haptic("success");
+    if (tab === "add") {
+      setAddSession((prev) => [...prev, ...added.map((e) => ({ id: e.id, name: e.name, calories: e.calories * e.qty, protein: e.protein * e.qty, meal: e.meal }))]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setTab("log");
+    window.scrollTo(0, 0);
+  };
+  const undoSessionItem = (id) => {
+    setEntries((prev) => ({ ...prev, [selectedDate]: (prev[selectedDate] || []).filter((e) => e.id !== id) }));
+    setAddSession((prev) => prev.filter((x) => x.id !== id));
+    haptic("light");
+  };
+  const finishAdding = () => {
+    setAddTrayOpen(false);
     setTab("log");
     window.scrollTo(0, 0);
   };
@@ -9713,6 +9739,42 @@ React.createElement("button", { "aria-label": "Add food", onClick: () => { hapti
             "div",
             { style: { animation: "fadeIn 0.2s ease" } },
             React.createElement(ClaudeQuickLog, { C: C, darkMode: darkMode, aiCall: aiCall, signedIn: !!googleUser, onSignIn: signInWithGoogle, meal: form.meal, onAdd: addAiEntries }),
+            addSession.length > 0 && React.createElement("div", { style: { height: addTrayOpen ? 90 + Math.min(addSession.length, 5) * 52 : 90 } }),
+            addSession.length > 0 &&
+              React.createElement(
+                "div",
+                { style: { position: "fixed", left: "50%", transform: "translateX(-50%)", width: "min(calc(100% - 24px), 456px)", bottom: "calc(88px + env(safe-area-inset-bottom))", zIndex: 95, background: C.navy, color: "#fff", borderRadius: 22, boxShadow: "0 10px 30px rgba(0,0,0,0.28)", overflow: "hidden", animation: "fadeIn 0.2s ease" } },
+                addTrayOpen &&
+                  React.createElement(
+                    "div",
+                    { style: { maxHeight: 5 * 52, overflowY: "auto", padding: "6px 6px 0" } },
+                    addSession.map((it) =>
+                      React.createElement(
+                        "div",
+                        { key: it.id, style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,0.1)" } },
+                        React.createElement(
+                          "div",
+                          { style: { flex: 1, minWidth: 0 } },
+                          React.createElement("div", { style: { fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, it.name),
+                          React.createElement("div", { style: { fontSize: 12, color: "#b8c2d3" } }, (it.meal ? it.meal + " \u00B7 " : "") + Math.round(it.calories) + " cal \u00B7 " + Math.round(it.protein) + "g protein"),
+                        ),
+                        React.createElement("button", { "aria-label": "Remove " + it.name, onClick: () => undoSessionItem(it.id), style: { width: 34, height: 34, borderRadius: 999, border: "none", background: "rgba(255,255,255,0.12)", color: "#fff", fontSize: 18, fontWeight: 800, cursor: "pointer", flexShrink: 0 } }, "\u00D7"),
+                      ),
+                    ),
+                  ),
+                React.createElement(
+                  "div",
+                  { style: { display: "flex", alignItems: "center", gap: 10, padding: "12px 12px 12px 18px" } },
+                  React.createElement(
+                    "button",
+                    { onClick: () => setAddTrayOpen((o) => !o), "aria-expanded": addTrayOpen, style: { flex: 1, minWidth: 0, background: "none", border: "none", color: "#fff", textAlign: "left", cursor: "pointer", fontFamily: "inherit", padding: 0 } },
+                    React.createElement("div", { style: { fontSize: 15, fontWeight: 800 } }, addSession.length + (addSession.length === 1 ? " item added " : " items added ") + (addTrayOpen ? "\u25BE" : "\u25B4")),
+                    React.createElement("div", { style: { fontSize: 12, color: "#b8c2d3" } }, Math.round(addSession.reduce((a, x) => a + x.calories, 0)) + " cal \u00B7 " + Math.round(addSession.reduce((a, x) => a + x.protein, 0)) + "g protein \u00B7 add another or tap Done"),
+                  ),
+                  React.createElement("button", { onClick: () => { haptic("light"); setAddTrayOpen(false); if (foodSearchRef.current) foodSearchRef.current.focus(); }, style: { height: 44, padding: "0 14px", borderRadius: 14, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 } }, "+ More"),
+                  React.createElement("button", { onClick: finishAdding, style: { height: 44, padding: "0 18px", borderRadius: 14, border: "none", background: "#ffc233", color: C.navy, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 } }, "Done"),
+                ),
+              ),
             React.createElement(
               "button",
               { onClick: startScanner, style: { width: "100%", height: 52, marginBottom: 14, borderRadius: 16, border: `2px solid ${C.text}`, background: C.card, color: C.text, fontWeight: 800, fontSize: 16, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 } },
@@ -9917,6 +9979,7 @@ React.createElement("button", { "aria-label": "Add food", onClick: () => { hapti
                     "\uD83D\uDD0D",
                   ),
                   React.createElement("input", {
+                    ref: foodSearchRef,
                     placeholder: "Search food library...",
                     value: searchQuery,
                     onChange: (e) => {
