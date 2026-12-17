@@ -12456,7 +12456,7 @@ React.createElement("button", { "aria-label": "Add food", onClick: () => { hapti
                 }
                 const isRest = day && day.tag === "rest";
                 const moves = day && day.sections ? day.sections.reduce((a, s) => a + (s.exercises || []).length, 0) : 0;
-                const strength = day && day.sections ? (day.sections[0].exercises || []).slice(0, 3).map((e) => e.name) : [];
+                const strength = day && day.sections ? ((day.sections[0] || {}).exercises || []).slice(0, 3).map((e) => e.name) : [];
                 const title = done
                   ? "Workout done"
                   : day
