@@ -5109,6 +5109,118 @@ function ClaudeQuickLog({ C, darkMode, aiCall, signedIn, onSignIn, meal, onAdd }
         ),
   );
 }
+// ---- Previous meals: re-log a whole meal from an earlier day ----
+const MEAL_DOT = { Breakfast: "#ffc233", Lunch: "#ff5a36", Dinner: "#2f8cff", Snack: "#00b39f" };
+function PreviousMeals({ C, entries, selectedDate, onAdd, onClose }) {
+  const [filter, setFilter] = React.useState("All");
+  const [target, setTarget] = React.useState("Same");
+  const [added, setAdded] = React.useState({});
+  const today = todayKey();
+  const cutoff = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return dateKey(d);
+  })();
+  const meals = React.useMemo(() => {
+    const seen = {};
+    const out = [];
+    Object.keys(entries || {})
+      .filter((k) => k !== selectedDate && k <= today && k >= cutoff)
+      .sort()
+      .reverse()
+      .forEach((k) => {
+        MEAL_TYPES.forEach((m) => {
+          const items = (entries[k] || []).filter((e) => e && e.meal === m);
+          if (!items.length) return;
+          const sig = m + "|" + items.map((e) => e.name + "x" + e.qty).sort().join(",");
+          if (seen[sig]) return;
+          seen[sig] = true;
+          const cal = items.reduce((a, e) => a + (e.calories || 0) * (e.qty || 1), 0);
+          const pro = items.reduce((a, e) => a + (e.protein || 0) * (e.qty || 1), 0);
+          out.push({ key: k + "|" + m, date: k, meal: m, items, cal, pro });
+        });
+      });
+    return out.slice(0, 60);
+  }, [entries, selectedDate]);
+  const shown = filter === "All" ? meals : meals.filter((x) => x.meal === filter);
+  const dayLabel = (k) => {
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    if (k === today) return "Today";
+    if (k === dateKey(y)) return "Yesterday";
+    return new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  };
+  const chip = (on) => ({ height: 36, padding: "0 14px", borderRadius: 999, border: "none", background: on ? C.navy : C.card, color: on ? "#fff" : C.text, fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0, boxShadow: on ? "none" : C.shadow });
+  return React.createElement(
+    "div",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Previous meals", style: { position: "fixed", inset: 0, zIndex: 300, background: C.bg, display: "flex", flexDirection: "column", maxWidth: 480, margin: "0 auto" } },
+    React.createElement(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 10, padding: "16px 18px 6px" } },
+      React.createElement("button", { "aria-label": "Close", onClick: onClose, style: { width: 44, height: 44, borderRadius: 999, border: "none", background: C.card, color: C.text, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: C.shadow, cursor: "pointer" } }, React.createElement(Icon, { name: "back", size: 20 })),
+      React.createElement("h2", { style: { margin: 0, fontFamily: SORA, fontWeight: 800, fontSize: 24, color: C.text, flex: 1 } }, "Previous meals"),
+      React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: C.blue, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit", padding: 8 } }, "Done"),
+    ),
+    React.createElement(
+      "div",
+      { style: { padding: "4px 18px 0" } },
+      React.createElement("div", { style: { fontSize: 13, fontWeight: 800, color: C.textLight, margin: "6px 0 8px" } }, "SHOW"),
+      React.createElement(
+        "div",
+        { style: { display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 } },
+        ["All", ...MEAL_TYPES].map((m) => React.createElement("button", { key: m, "aria-pressed": filter === m, onClick: () => setFilter(m), style: chip(filter === m) }, m === "Snack" ? "Snacks" : m)),
+      ),
+      React.createElement("div", { style: { fontSize: 13, fontWeight: 800, color: C.textLight, margin: "10px 0 8px" } }, "ADD TO " + (selectedDate === today ? "TODAY" : dayLabel(selectedDate).toUpperCase()) + " AS"),
+      React.createElement(
+        "div",
+        { style: { display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 } },
+        ["Same", ...MEAL_TYPES].map((m) => React.createElement("button", { key: m, "aria-pressed": target === m, onClick: () => setTarget(m), style: chip(target === m) }, m === "Same" ? "Same meal" : m)),
+      ),
+    ),
+    React.createElement(
+      "div",
+      { style: { flex: 1, overflowY: "auto", padding: "10px 18px 24px" } },
+      shown.length === 0 &&
+        React.createElement("div", { style: { textAlign: "center", padding: "50px 10px", color: C.textLight, fontSize: 15 } }, meals.length === 0 ? "No meals logged in the last 30 days yet." : "No " + (filter === "Snack" ? "snacks" : filter.toLowerCase()) + " in the last 30 days."),
+      shown.map((x) => {
+        const done = added[x.key];
+        return React.createElement(
+          "div",
+          { key: x.key, style: cardStyle(C, { padding: 16, marginBottom: 12 }) },
+          React.createElement(
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6 } },
+            React.createElement("span", { "aria-hidden": "true", style: { width: 10, height: 10, borderRadius: 99, background: MEAL_DOT[x.meal] || C.textLight, flexShrink: 0 } }),
+            React.createElement("span", { style: { fontWeight: 800, fontSize: 16, color: C.text } }, x.meal === "Snack" ? "Snacks" : x.meal),
+            React.createElement("span", { style: { fontSize: 14, color: C.textLight, fontWeight: 700 } }, "\u00B7 " + dayLabel(x.date)),
+          ),
+          React.createElement(
+            "div",
+            { style: { fontSize: 14, color: C.textMid, lineHeight: 1.45, marginBottom: 12 } },
+            x.items.map((e) => e.name + ((e.qty || 1) !== 1 ? " x" + e.qty : "")).join(", "),
+          ),
+          React.createElement(
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: 10 } },
+            React.createElement("div", { style: { flex: 1, fontSize: 14, fontWeight: 800, color: C.text } }, Math.round(x.cal) + " cal", React.createElement("span", { style: { color: C.textLight, fontWeight: 700 } }, " \u00B7 " + Math.round(x.pro) + "g protein \u00B7 " + x.items.length + (x.items.length === 1 ? " item" : " items"))),
+            React.createElement(
+              "button",
+              {
+                onClick: () => {
+                  onAdd(x.items, target === "Same" ? x.meal : target);
+                  setAdded((a) => ({ ...a, [x.key]: true }));
+                },
+                style: { height: 42, padding: "0 16px", borderRadius: 14, border: "none", background: done ? C.border : "#ffc233", color: done ? C.textMid : "#142033", fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6, flexShrink: 0 },
+              },
+              React.createElement(Icon, { name: done ? "check" : "plus", size: 15, sw: 2.8 }),
+              done ? "Add again" : "Add",
+            ),
+          ),
+        );
+      }),
+    ),
+  );
+}
 function ClaudeChat({ C, aiCall, getContext, onClose, signedIn, onSignIn }) {
   const [msgs, setMsgs] = React.useState(() => {
     try {
@@ -5365,6 +5477,7 @@ function App() {
   const [showPresets, setShowPresets] = useState(false);
   const [addSession, setAddSession] = useState([]);
   const [addTrayOpen, setAddTrayOpen] = useState(false);
+  const [showPrevMeals, setShowPrevMeals] = useState(false);
   const foodSearchRef = React.useRef(null);
   React.useEffect(() => {
     if (tab !== "add") {
@@ -7356,6 +7469,13 @@ function App() {
     setTab("log");
     window.scrollTo(0, 0);
   };
+  const addPreviousMeal = (items, meal) => {
+    const base = Date.now();
+    const copies = items.map((e, i) => ({ ...e, id: base + i, meal }));
+    setEntries((prev) => ({ ...prev, [selectedDate]: [...(prev[selectedDate] || []), ...copies] }));
+    showToast("Added " + copies.length + (copies.length === 1 ? " item" : " items") + " to " + (meal === "Snack" ? "Snacks" : meal));
+    haptic("success");
+  };
   const undoSessionItem = (id) => {
     setEntries((prev) => ({ ...prev, [selectedDate]: (prev[selectedDate] || []).filter((e) => e.id !== id) }));
     setAddSession((prev) => prev.filter((x) => x.id !== id));
@@ -7614,6 +7734,7 @@ function App() {
         paddingBottom: "calc(96px + env(safe-area-inset-bottom))",
       },
     },
+    showPrevMeals && React.createElement(PreviousMeals, { C: C, entries: entries, selectedDate: selectedDate, onAdd: addPreviousMeal, onClose: () => setShowPrevMeals(false) }),
     showChat && React.createElement(ClaudeChat, { C: C, aiCall: aiCall, getContext: getAiContext, onClose: () => setShowChat(false), signedIn: !!googleUser, onSignIn: signInWithGoogle }),
     toast &&
       React.createElement(
@@ -9137,6 +9258,18 @@ React.createElement(Segmented, {
                 React.createElement("span", { style: { color: darkMode ? "#ffd36b" : "#7a4f00" } }, "C " + Math.round(totals.carbs) + "/" + goals.carbs + "g"),
                 React.createElement("span", { style: { color: darkMode ? "#5ee3d1" : "#00695c" } }, "F " + Math.round(totals.fat) + "/" + goals.fat + "g"),
               ),
+            ),
+            React.createElement(
+              "button",
+              { onClick: () => { haptic("light"); setShowPrevMeals(true); }, style: cardStyle(C, { width: "100%", border: "none", textAlign: "left", display: "flex", alignItems: "center", gap: 14, marginBottom: 14, padding: 14, cursor: "pointer", fontFamily: "inherit", color: C.text }) },
+              React.createElement("span", { "aria-hidden": "true", style: { width: 44, height: 44, borderRadius: 14, background: darkMode ? "#3a2f10" : "#fff4d6", color: darkMode ? "#ffc233" : "#7a4f00", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } }, React.createElement(Icon, { name: "list", size: 20, sw: 2.4 })),
+              React.createElement(
+                "span",
+                { style: { flex: 1, minWidth: 0 } },
+                React.createElement("span", { style: { display: "block", fontWeight: 800, fontSize: 16 } }, "Log a previous meal"),
+                React.createElement("span", { style: { display: "block", fontSize: 14, color: C.textLight, marginTop: 2 } }, "Re-add a whole meal from the last 30 days"),
+              ),
+              React.createElement(Icon, { name: "chevron", size: 18, color: C.textLight }),
             ),
 dayEntries.length === 0
               ? React.createElement(
