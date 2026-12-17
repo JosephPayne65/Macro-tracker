@@ -3189,6 +3189,8 @@ function WorkoutPlanTab({
   const [editingEx, setEditingEx] = React.useState(null);
   const [editForm, setEditForm] = React.useState({ name: "", sets: "", reps: "", note: "" });
   const [selectedWeek, setSelectedWeek] = React.useState(1);
+  const [progressLoaded, setProgressLoaded] = React.useState(false);
+  const weekInitRef = React.useRef(null);
   const [expandedDay, setExpandedDay] = React.useState(null);
   const [guidedDay, setGuidedDay] = React.useState(null);
   const [guidedStep, setGuidedStep] = React.useState(0);
@@ -3225,6 +3227,7 @@ function WorkoutPlanTab({
     const progressRef = db.ref("userPlanProgress/" + userId);
     progressRef.on("value", (snap) => {
       setPlanProgress(snap.val() || {});
+      setProgressLoaded(true);
     });
 
     return () => {
@@ -3232,6 +3235,28 @@ function WorkoutPlanTab({
       progressRef.off();
     };
   }, [userId]);
+
+  // Open on the week you were last working on (once per plan, so manual week changes are never overridden)
+  React.useEffect(() => {
+    if (!progressLoaded || !assignedPlanId || weekInitRef.current === assignedPlanId) return;
+    const pl = WORKOUT_PLAN_DATA[assignedPlanId];
+    if (!pl) return;
+    const prog = planProgress[assignedPlanId] || {};
+    const doneIn = (w) => Object.entries(prog[w] || {}).filter(([, v]) => v).map(([k]) => Number(k));
+    const weeks = Object.keys(prog).map(Number).filter((w) => w >= 1 && doneIn(w).length > 0);
+    let target = 1;
+    if (weeks.length) {
+      target = Math.max(...weeks);
+      try {
+        const days = buildWeekDays(assignedPlanId, target);
+        const training = days.map((d, i) => (d.tag !== "rest" ? i : -1)).filter((i) => i >= 0);
+        const done = doneIn(target);
+        if (training.length && training.every((i) => done.includes(i)) && target < pl.totalWeeks) target += 1;
+      } catch (e) {}
+    }
+    weekInitRef.current = assignedPlanId;
+    setSelectedWeek(target);
+  }, [progressLoaded, assignedPlanId, planProgress]);
 
   // Admin: load all user assignments + progress
   React.useEffect(() => {
