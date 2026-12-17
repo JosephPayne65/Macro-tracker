@@ -2429,13 +2429,13 @@ function build16PairDays(planId, weekNum) {
     const game = {
       name: "Cardio Swap Game",
       sets: "6",
-      reps: "2 min per machine + about 15 sec to switch",
+      reps: "2 min each",
       note:
         "Your order: " +
         seq +
         ". " +
         rpe +
-        ". Treadmill: jog or fast walk at 1% incline. Rower: smooth strokes, damper 4 to 5. Bike: your medium tape mark. You and your partner are always on different machines.",
+        ". About 15 sec to switch machines. Treadmill: jog or fast walk at 1% incline. Rower: smooth strokes, damper 4 to 5. Bike: your medium tape mark. You and your partner are always on different machines.",
       est: 13.5,
     };
     return {
@@ -3305,7 +3305,7 @@ function WorkoutPlanTab({
 
   const isDayDone = (planId, weekNum, dayIdx) => !!planProgress[planId]?.[weekNum]?.[dayIdx];
 
-  const markDayDone = async (planId, weekNum, dayIdx) => {
+  const markDayDone = async (planId, weekNum, dayIdx, doneOnly) => {
     await db.ref(`userPlanProgress/${userId}/${planId}/${weekNum}/${dayIdx}`).set(Date.now());
     // Save to localStorage so it shows in History and counts in Challenges
     try {
@@ -3340,9 +3340,13 @@ function WorkoutPlanTab({
             sec.exercises.forEach((ex, ei) => {
               const customEx = getExercise(planId, weekNum, dayIdx, si, ei, ex);
               const setCount = customEx.timed ? 1 : parseInt(customEx.sets) || 3;
+              // Finishing early: only log what was actually checked off
+              let keep = Array.from({ length: setCount }, (_, i) => i);
+              if (doneOnly) keep = keep.filter((i) => doneOnly[`${dayIdx}-${si}-${ei}-${i}`]);
+              if (!keep.length) return;
               exercises.push({
                 name: customEx.name,
-                sets: Array.from({ length: setCount }, () => ({
+                sets: keep.map(() => ({
                   weight: "",
                   reps: customEx.timed ? customEx.sets + "s" : customEx.reps || "",
                   done: true,
@@ -3358,7 +3362,7 @@ function WorkoutPlanTab({
             exercises,
             startTime: Date.now() - 50 * 60 * 1000,
             endTime: Date.now(),
-            notes: "8-Week Plan · " + phaseName,
+            notes: (doneOnly ? "Finished early · " : "") + "8-Week Plan · " + phaseName,
             editing: false,
           };
         }
@@ -4212,6 +4216,43 @@ function WorkoutPlanTab({
         ),
       ),
 
+      !isLast &&
+        React.createElement(
+          "button",
+          {
+            onClick: () => {
+              const anyDone = Object.keys(completedSets).some((k) => completedSets[k]);
+              if (!anyDone) {
+                if (window.confirm("Nothing is checked off yet. Leave without logging this workout?")) {
+                  setGuidedDay(null);
+                  setGuidedStep(0);
+                  setCompletedSets({});
+                }
+                return;
+              }
+              if (!window.confirm("Finish now and log only what you completed?")) return;
+              markDayDone(assignedPlanId, selectedWeek, guidedDay, completedSets);
+              setGuidedDay(null);
+              setGuidedStep(0);
+              setCompletedSets({});
+            },
+            style: {
+              width: "100%",
+              marginTop: 10,
+              padding: 14,
+              borderRadius: 14,
+              border: `2px solid ${C.green}`,
+              background: "transparent",
+              color: C.green,
+              fontWeight: 800,
+              fontSize: 15,
+              cursor: "pointer",
+              fontFamily: "inherit",
+            },
+          },
+          "✓ Finish Workout Early",
+        ),
+
       day.tip &&
         React.createElement(
           "div",
@@ -4593,7 +4634,7 @@ function WorkoutPlanTab({
                     },
                     React.createElement(
                       "div",
-                      null,
+                      { style: { flex: 1, minWidth: 0 } },
                       React.createElement(
                         "div",
                         { style: { fontSize: 14, fontWeight: 700, color: C.text } },
@@ -4615,11 +4656,14 @@ function WorkoutPlanTab({
                           alignItems: "flex-end",
                           gap: 4,
                           marginLeft: 8,
+                          flexShrink: 0,
+                          maxWidth: "45%",
+                          textAlign: "right",
                         },
                       },
                       React.createElement(
                         "div",
-                        { style: { fontSize: 14, fontWeight: 800, color: C.text, whiteSpace: "nowrap" } },
+                        { style: { fontSize: 14, fontWeight: 800, color: C.text } },
                         (() => {
                           const cx = getExercise(assignedPlanId, selectedWeek, dayIdx, si, ei, ex);
                           return day.tag === "run"
