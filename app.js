@@ -2078,7 +2078,25 @@ const PP_CORE = [
 // Saturday: total body circuit. Overhead work only while kneeling. Bench moves start in week 5.
 const PP_SAT = [
   [
-    // Phase 1
+    // Phase 1 (bench moves are 1 and 3, bench stays flat)
+    [
+      "DB Bench Press",
+      10,
+      "",
+      "Flat bench, DBs over the chest. Lower until the elbows pass the bench, pause 1 sec, press up",
+    ],
+    [
+      "Plate Sit-Up",
+      10,
+      "",
+      "Lie on the floor, knees bent, hold a bumper plate ({P} to start) at the chest. Sit up tall, lower with control",
+    ],
+    [
+      "Plate Hip Thrust",
+      12,
+      "",
+      "Upper back on the flat bench, bumper plates on the hips ({P} to start). Drive up, squeeze 1 sec at the top",
+    ],
     [
       "Squat to Banded Row",
       10,
@@ -2086,27 +2104,37 @@ const PP_SAT = [
       "Long band anchored at chest height, hold it in both hands. Sit into a squat with straight arms, stand and row to the ribs",
     ],
     [
-      "Chest-Supported DB Row",
-      12,
-      "",
-      "Bench at 30 to 45 degrees, chest on the pad, DBs hang. Row the elbows to the ribs and squeeze",
+      "Plate Dead Bug",
+      8,
+      " ea",
+      "Lie on your back, hold a bumper plate ({P} to start) over the chest with straight arms. Lower the opposite leg slowly, lower back stays pressed down",
     ],
-    ["Hand-Release Push-Up", 8, "", "Chest to the floor, lift the hands, then press up. Knees down to scale"],
-    [
-      "Plate Hip Thrust",
-      12,
-      "",
-      "Upper back on the flat bench, bumper plates on the hips ({P} to start). Drive up, squeeze 1 sec at the top",
-    ],
-    ["Farmer Carry", null, null, "Two DBs or KBs you can hold the whole time. Walk tall, shoulders down", 40],
   ],
   [
     // Phase 2
     [
-      "Bear Crawl Row",
-      6,
+      "Bench-Supported Single-Arm DB Row",
+      10,
       " ea",
-      "Two DBs, knees an inch off the floor, feet wide. Row one side then the other, hips stay level",
+      "Hand and knee on the flat bench, flat back, pull the elbow to the hip",
+    ],
+    [
+      "Plate Reverse Lunge",
+      8,
+      " ea",
+      "Hold a bumper plate ({P} to start) at the chest. Step back, knee an inch off the floor, press through the front heel",
+    ],
+    [
+      "Rear-Foot Elevated Split Squat",
+      8,
+      " ea",
+      "Back foot on the flat bench, {M} KB at your chest. Drop straight down",
+    ],
+    [
+      "Plate Pull-Through",
+      8,
+      " ea",
+      "High plank, feet wide, bumper plate on the floor. Drag it across under the body, hips stay level",
     ],
     [
       "Half-Kneeling DB Clean and Press",
@@ -2114,73 +2142,53 @@ const PP_SAT = [
       " ea",
       "Half-kneel, one DB. Clean it to the shoulder, press overhead, lower slowly. Squeeze the kneeling glute",
     ],
+  ],
+  [
+    // Phase 3
     [
-      "Banded Lateral Walk to Squat",
-      6,
-      " each way",
-      "Mini band above the knees. Three steps sideways, squat, three steps back",
-    ],
-    [
-      "Chest-Supported Row to Reverse Fly",
+      "Decline Push-Up",
       10,
       "",
-      "Bench at 30 to 45 degrees, chest on the pad. Row, then lower and open into a reverse fly.",
+      "Feet on the flat bench, hands on the floor, body in a straight line. Knees down or feet on the floor to scale",
+    ],
+    [
+      "Plate Cossack Squat",
+      8,
+      " ea",
+      "Hold a bumper plate ({P} to start) at the chest. Sit into one side, keep the straight leg's heel down",
     ],
     [
       "Bench Plate Pullover",
       12,
       "",
-      "Upper back across the bench, hips low, one bumper plate ({P}) held with both hands. Arc back and over the chest",
-    ],
-  ],
-  [
-    // Phase 3
-    [
-      "KB Sumo High Pull",
-      10,
-      "",
-      "{M} KB between the feet, wide stance. Drive the hips and pull to the chest, elbows lead",
-    ],
-    ["Cossack Squat to Curl", 8, " ea", "{L} KB held by the horns. Sit into one side, curl as you stand"],
-    [
-      "Incline DB Press",
-      10,
-      "",
-      "Bench at 30 to 45 degrees, elbows at about 45 degrees from the body. Press up, control the lower",
+      "Upper back across the flat bench, hips low, one bumper plate ({P}) held with both hands. Arc back and over the chest",
     ],
     [
-      "Leg Curl (Bench Attachment)",
-      12,
-      "",
-      "Face down on the leg developer, pad above the heels. Load {P} of bumper plates. Curl, squeeze 1 sec, lower in 3 sec",
-    ],
-    [
-      "Tall-Kneeling KB Press",
-      8,
+      "Plate Bear Crawl Drag",
+      6,
       " ea",
-      "{L} KB. Kneel tall, squeeze the glutes, press overhead and lower slowly",
+      "Knees an inch off the floor, bumper plate on the floor in front of you. Push it forward with one hand, then drag it back, hips level",
+    ],
+    [
+      "Tall-Kneeling Plate Halo",
+      8,
+      " each way",
+      "Kneel tall, bumper plate ({P}) held at the chest. Circle it around the head, ribs down, glutes tight",
     ],
   ],
   [
     // Phase 4
     [
-      "KB Squat Clean to Rack",
+      "DB Bench Press, Tempo",
       8,
       "",
-      "{M} KB. Clean from the floor into a squat, stand and stop with the bell at your shoulder",
+      "Flat bench. 3 sec lower, 1 sec pause, press up",
     ],
     [
-      "Farmer-to-Suitcase Carry",
-      null,
-      null,
-      "{M} KB in each hand for the first half. Set one down and finish with the other in one hand",
-      45,
-    ],
-    [
-      "DB Man-Maker (Kneeling Press)",
-      5,
+      "Plate Sit-Up with Twist",
+      10,
       "",
-      "Two DBs. Push-up, row each side, stand and clean the DBs, lower to tall kneeling and press, then stand",
+      "Lie on the floor, knees bent, hold a bumper plate at the chest. Sit up, twist to one side, lower slowly, alternate sides",
     ],
     [
       "Single-Leg Plate Hip Thrust",
@@ -2189,10 +2197,16 @@ const PP_SAT = [
       "Upper back on the flat bench, one foot planted, bumper plate ({P}) on the hips. Drive up, hips level",
     ],
     [
-      "Chest-Supported Row to Reverse Fly",
-      10,
+      "Plate Front Raise",
+      12,
       "",
-      "Bench at 30 to 45 degrees, chest on the pad. Row, then lower and open into a reverse fly",
+      "Stand tall, bumper plate held with both hands. Raise to shoulder height only, slow lower, ribs down",
+    ],
+    [
+      "Single-Leg Plate RDL",
+      8,
+      " ea",
+      "Hold a bumper plate ({P} to start) at the chest. Hinge on one leg with a flat back, squeeze the glute to stand",
     ],
   ],
 ];
@@ -2451,7 +2465,7 @@ function build16PairDays(planId, weekNum) {
     };
     return {
       label: "SAT",
-      name: "Total Body + Cardio Swap",
+      name: "Bench Mix + Cardio Swap",
       tag: "circuit",
       duration: "40 to 45 min",
       warmup: "5 min: inchworms, hip circles, arm swings, bodyweight squats, cat-cow",
@@ -2461,7 +2475,7 @@ function build16PairDays(planId, weekNum) {
         { title: "Optional Core Finisher (about 5 min)", exercises: mk(PP_CORE[ph][1], "core") },
       ],
       tip: tipOf(
-        "Total body day, so keep the weights moderate and the pace steady. All overhead work is kneeling. Both of you do the same moves, then swap machines every 2 minutes in the swap game.",
+        "Total body with a bench mixed in. The bench stays flat the whole time. Bench moves and floor moves alternate, so one of you is on the bench while the other does the floor move, then swap. Keep the weights moderate and the pace steady. Swap machines every 2 minutes in the swap game.",
       ),
     };
   };
