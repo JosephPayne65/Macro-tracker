@@ -1133,7 +1133,8 @@ function p16Ex(def, idx, pw, weekNum, prof, kind) {
   const note = (sw && sw[1] ? sw[1] : def[3])
     .replace(/\{H\}/g, prof.H)
     .replace(/\{M\}/g, prof.M)
-    .replace(/\{L\}/g, prof.L);
+    .replace(/\{L\}/g, prof.L)
+    .replace(/\{P\}/g, prof.P || "10 lb");
   let sets;
   if (weekNum === 16) sets = kind === "circuit" ? 4 : 3;
   else if (kind === "circuit") sets = [4, 4, 5, 4][pw];
@@ -1567,7 +1568,12 @@ const PP_MOVES = [
         " ea",
         "Mini band above the knees. Drive through the heel, pause 1 sec at the top",
       ],
-      ["Paused Calf Raise", 15, "", "Hold a {M} KB at your side. Pause 2 sec at the top, slow lower"],
+      [
+        "Leg Extension (Bench Attachment)",
+        15,
+        "",
+        "Sit tall on the leg developer, pad on the lower shins. Load {P} of bumper plates on the attachment. Extend, squeeze the quads 1 sec, lower in 3 sec",
+      ],
     ],
     [
       // Phase 2
@@ -1600,7 +1606,7 @@ const PP_MOVES = [
         "Leg Extension (Bench Attachment)",
         12,
         "",
-        "Sit tall on the leg developer, pad on the lower shins. Extend, squeeze the quads 1 sec, lower in 3 sec. Add plates to the attachment if you have them. No bench yet? Do Tibialis Wall Raises, 15 reps",
+        "Sit tall on the leg developer, pad on the lower shins. Extend, squeeze the quads 1 sec, lower in 3 sec. Load {P} of bumper plates on the attachment to start, add weight when 12 clean reps feel easy.",
       ],
     ],
     [
@@ -1633,7 +1639,7 @@ const PP_MOVES = [
         "Single-Leg Extension (Bench Attachment)",
         10,
         " ea",
-        "One leg at a time on the leg developer, squeeze at the top, 3 sec lower. Go light and slow. No bench yet? Do Single-Leg Calf Raises with a wall for balance",
+        "One leg at a time on the leg developer, squeeze at the top, 3 sec lower. Go light and slow.",
       ],
     ],
     [
@@ -1662,7 +1668,7 @@ const PP_MOVES = [
         "Leg Extension, 3-Sec Lower",
         12,
         "",
-        "Leg developer, extend with both legs, lift with both and lower slowly. Add plates if you have them. No bench yet? Do Slow Step-Downs off a chair",
+        "Leg developer, extend with both legs, lift with both and lower slowly. Load {P} of bumper plates on the attachment to start and add weight over the weeks.",
       ],
     ],
   ],
@@ -1670,7 +1676,7 @@ const PP_MOVES = [
     // Upper A
     [
       // Phase 1
-      ["DB Floor Press", 10, "", "Elbows touch the floor each rep, pause 1 sec. Pick a DB you can control"],
+      ["DB Bench Press", 10, "", "Flat bench, DBs over the chest. Lower until the elbows pass the bench, pause 1 sec, press up. Pick a DB you can control"],
       [
         "Half-Kneeling Single-Arm Press",
         8,
@@ -1721,7 +1727,7 @@ const PP_MOVES = [
         "Bench Skull Crusher",
         10,
         "",
-        "Lie flat on the bench, lower the DBs toward your forehead, elbows point up. No bench yet? Do them on the floor",
+        "Lie flat on the bench, lower the DBs toward your forehead, elbows point up.",
       ],
     ],
     [
@@ -1737,13 +1743,13 @@ const PP_MOVES = [
         "Incline DB Press",
         10,
         "",
-        "Bench at 30 to 45 degrees, elbows at about 45 degrees from the body. Press up, control the lower. No bench yet? Do DB Floor Press",
+        "Bench at 30 to 45 degrees, elbows at about 45 degrees from the body. Press up, control the lower.",
       ],
       [
-        "Bench DB Pullover",
+        "Bench Plate Pullover",
         12,
         "",
-        "Upper back across the bench, hips low, one DB held with both hands. Arc back and over the chest. No bench yet? Do it lying on the floor",
+        "Upper back across the bench, hips low, one bumper plate ({P}) held with both hands. Arc back and over the chest.",
       ],
       ["Banded Straight-Arm Pulldown", 12, "", "Band anchored high, arms straight, sweep down to the thighs"],
     ],
@@ -1761,7 +1767,7 @@ const PP_MOVES = [
         "Incline DB Press, Tempo",
         8,
         "",
-        "Bench at 30 to 45 degrees. 3 sec lower, 1 sec pause, press up. No bench yet? Do DB Floor Press, pause 1 sec",
+        "Bench at 30 to 45 degrees. 3 sec lower, 1 sec pause, press up.",
       ],
       [
         "Banded Triceps Pushdown",
@@ -1783,10 +1789,10 @@ const PP_MOVES = [
         "Band under the feet and over the shoulders. Hinge until the hamstrings load",
       ],
       [
-        "Hamstring Towel Slides",
-        10,
+        "Leg Curl (Bench Attachment)",
+        12,
         "",
-        "Towel under the heels on a smooth floor. Slide out slowly, curl back with control",
+        "Lie face down on the leg developer, pad above the heels. Load {P} of bumper plates on the attachment. Curl, squeeze 1 sec, lower in 3 sec",
       ],
       [
         "Banded Frog Pump",
@@ -1816,12 +1822,12 @@ const PP_MOVES = [
         "Stand on a long band, {H} KB between the feet. Wide stance, drive the floor away",
       ],
       ["Hamstring Walkouts", 8, "", "Bridge position. Walk the heels out and back, hips stay high"],
-      ["Hip Thrust", 12, "", "Upper back on the bench or a couch, {H} KB on the hips. Squeeze at the top"],
+      ["Plate Hip Thrust", 12, "", "Upper back on the flat bench, bumper plates on the hips (start at {P}, add a {H} KB on top later). Drive up, squeeze 1 sec at the top"],
       [
         "Leg Curl (Bench Attachment)",
         12,
         "",
-        "Lie face down on the leg developer, pad above the heels. Curl, squeeze 1 sec, lower in 3 sec. Add plates if you have them. No bench yet? Do Banded Pull-Throughs, 15 reps",
+        "Lie face down on the leg developer, pad above the heels. Curl, squeeze 1 sec, lower in 3 sec. Load {P} of bumper plates on the attachment to start and add weight over the weeks.",
       ],
     ],
     [
@@ -1845,7 +1851,7 @@ const PP_MOVES = [
         "Single-Leg Curl (Bench Attachment)",
         10,
         " ea",
-        "One leg at a time on the leg developer, curl and squeeze, 3 sec lower. Go light and slow. No bench yet? Do Seated KB Calf Raises, 15 reps",
+        "One leg at a time on the leg developer, curl and squeeze, 3 sec lower. Go light and slow.",
       ],
     ],
     [
@@ -1866,7 +1872,7 @@ const PP_MOVES = [
         "Leg Curl, 3-Sec Lower",
         12,
         "",
-        "Lie face down on the leg developer, curl up with both legs and lower slowly. Add plates if you have them. No bench yet? Do Slider Reverse Lunges, 8 each",
+        "Lie face down on the leg developer, curl up with both legs and lower slowly. Load {P} of bumper plates on the attachment to start and add weight over the weeks.",
       ],
       [
         "Banded Stiff-Leg Deadlift",
@@ -1894,13 +1900,18 @@ const PP_MOVES = [
         "Light DBs. Hinge, lead with the elbows, squeeze the shoulder blades",
       ],
       [
-        "Single-Arm DB Row",
+        "Bench-Supported Single-Arm DB Row",
         10,
         " ea",
-        "Hand and knee on a chair or bench, flat back, pull the elbow to the hip",
+        "Hand and knee on the flat bench, flat back, pull the elbow to the hip",
       ],
       ["Banded Lateral Raise", 12, "", "Stand on the band, raise to shoulder height, slow lower"],
-      ["Cross-Body Hammer Curl", 10, " ea", "Curl across the body toward the opposite shoulder, slow lower"],
+      [
+        "Preacher Curl (Bench Pad)",
+        10,
+        "",
+        "Arms on the preacher pad, curl the DBs up and take 3 sec to lower",
+      ],
     ],
     [
       // Phase 2
@@ -1915,19 +1926,19 @@ const PP_MOVES = [
         "Chest-Supported DB Row",
         10,
         "",
-        "Bench at 30 to 45 degrees, chest on the pad, DBs hang. Row the elbows to the ribs and squeeze. No bench yet? Do Single-Arm DB Rows",
+        "Bench at 30 to 45 degrees, chest on the pad, DBs hang. Row the elbows to the ribs and squeeze.",
       ],
       [
         "Preacher Curl (Bench Pad)",
         10,
         "",
-        "Arms on the preacher pad, curl the DBs up and take 3 sec to lower. No bench yet? Do Banded Curls, stand on the band",
+        "Arms on the preacher pad, curl the DBs up and take 3 sec to lower.",
       ],
       [
         "Bench Dip",
         12,
         "",
-        "Hands on the bench edge, legs out in front. Lower until the elbows reach 90 degrees, press up. Bend the knees to scale. No bench yet? Use a sturdy chair",
+        "Hands on the bench edge, legs out in front. Lower until the elbows reach 90 degrees, press up. Bend the knees to scale.",
       ],
     ],
     [
@@ -1948,14 +1959,14 @@ const PP_MOVES = [
         "Incline Bench Prone Y-T-W",
         6,
         " each",
-        "Chest down on a bench set to 30 to 45 degrees, light DBs. Raise into a Y, then a T, then a W. No bench yet? Lie face down on the floor",
+        "Chest down on a bench set to 30 to 45 degrees, light DBs. Raise into a Y, then a T, then a W.",
       ],
       ["KB Upright Row", 10, "", "{M} KB held with both hands. Elbows lead, pull to the chest, slow lower"],
       [
         "Incline DB Curl",
         10,
         "",
-        "Bench at 60 degrees, arms hang straight down and curl up, slow lower. No bench yet? Do seated DB hammer curls",
+        "Bench at 60 degrees, arms hang straight down and curl up, slow lower.",
       ],
     ],
     [
@@ -2026,7 +2037,7 @@ const PP_CORE = [
     ],
     [
       ["Plank with Leg Lift", 10, " ea", "Forearm plank, lift one leg, squeeze the glute, no rocking"],
-      ["Russian Twist", 20, " total", "{L} KB held at the chest, feet down, rotate from the ribs"],
+      ["Plate Russian Twist", 20, " total", "Hold one bumper plate ({P}) at the chest, feet down, rotate from the ribs"],
       ["Hollow Body Hold", null, null, "Lower back pressed down, arms and legs long", 30],
       ["Reverse Crunch", 12, "", "Lift the hips off the floor slowly, no momentum"],
     ],
@@ -2113,7 +2124,7 @@ const PP_SAT = [
       "Chest-Supported Row to Reverse Fly",
       10,
       "",
-      "Bench at 30 to 45 degrees, chest on the pad. Row, then lower and open into a reverse fly. No bench yet? Do a bent-over row to reverse fly",
+      "Bench at 30 to 45 degrees, chest on the pad. Row, then lower and open into a reverse fly.",
     ],
     [
       "Prone Snow Angels",
@@ -2187,8 +2198,8 @@ const PP_SAT = [
 ];
 
 const PP_PROFILES = {
-  "16wk-pair": { H: "53 lb", M: "25 lb", L: "12 lb", swap: {}, first: "tread" },
-  "16wk-pair-v2": { H: "25 lb", M: "12 lb", L: "12 lb", swap: {}, first: "row" },
+  "16wk-pair": { H: "53 lb", M: "25 lb", L: "12 lb", P: "20 lb", swap: {}, first: "tread" },
+  "16wk-pair-v2": { H: "25 lb", M: "12 lb", L: "12 lb", P: "10 lb", swap: {}, first: "row" },
 };
 
 function ppMachines(d, ph, pw, w, deload) {
